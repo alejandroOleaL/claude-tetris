@@ -5,8 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tetris</title>
   <link rel="stylesheet" href="style.css" />
+  <script>
+    try {
+      if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
+    } catch (e) {}
+  </script>
 </head>
 <body>
+  <button id="theme-toggle" type="button" tabindex="-1" aria-pressed="false" aria-label="Cambiar entre modo oscuro y claro">☀ Claro</button>
   <div class="wrapper">
     <h1 class="title">TETRIS</h1>
     <div class="game-container">
