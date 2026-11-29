@@ -13,7 +13,10 @@ const COLORS = [
   '#e57373', // Z - red
   '#90caf9', // J - azul pálido
   '#ffb74d', // L - orange
+  '#b0bec5', // N - tuerca (gris metálico)
 ];
+
+const NUT = 8; // tipo de la pieza tuerca (reto)
 
 const PIECES = [
   null,
@@ -24,6 +27,7 @@ const PIECES = [
   [[5,5,0],[0,5,5],[0,0,0]],                  // Z
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
+  [[8,8,8],[8,0,8],[8,8,8]],                  // N - tuerca (reto, centro hueco)
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
@@ -47,7 +51,7 @@ function createBoard() {
 }
 
 function randomPiece() {
-  const type = Math.floor(Math.random() * 7) + 1;
+  const type = Math.floor(Math.random() * (PIECES.length - 1)) + 1;
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
@@ -168,6 +172,21 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   context.globalAlpha = 1;
 }
 
+// Dibuja el agujero circular de la tuerca en la celda central de la pieza (x, y = esquina superior izquierda).
+function drawNutHole(context, x, y, size, alpha) {
+  const cx = (x + 1.5) * size;
+  const cy = (y + 1.5) * size;
+  context.globalAlpha = alpha ?? 1;
+  context.beginPath();
+  context.arc(cx, cy, size * 0.38, 0, Math.PI * 2);
+  context.fillStyle = '#0f0f17';
+  context.fill();
+  context.lineWidth = 3;
+  context.strokeStyle = COLORS[NUT];
+  context.stroke();
+  context.globalAlpha = 1;
+}
+
 function drawGrid() {
   ctx.strokeStyle = '#22222e';
   ctx.lineWidth = 0.5;
@@ -200,11 +219,13 @@ function draw() {
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
         drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
+  if (current.type === NUT) drawNutHole(ctx, current.x, gy, BLOCK, 0.2);
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
+  if (current.type === NUT) drawNutHole(ctx, current.x, current.y, BLOCK);
 }
 
 function drawNext() {
@@ -216,6 +237,7 @@ function drawNext() {
   for (let r = 0; r < shape.length; r++)
     for (let c = 0; c < shape[r].length; c++)
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
+  if (next.type === NUT) drawNutHole(nextCtx, offX, offY, NB);
 }
 
 function endGame() {
