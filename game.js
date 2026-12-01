@@ -117,6 +117,7 @@ function clearLines() {
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
   }
+  registrarCombo(cleared);
 }
 
 function ghostY() {
@@ -236,6 +237,7 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  mostrarRecordsGameOver();
 }
 
 function togglePause() {
@@ -278,6 +280,7 @@ function init() {
   dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();
+  prepararRecordsPartida();
   next = randomPiece();
   spawn();
   updateHUD();
@@ -287,6 +290,7 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (teclaCapturadaPorRecords(e)) return;
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
@@ -326,6 +330,7 @@ function applyTheme(theme, persist = true) {
     try { localStorage.setItem('theme', theme); } catch (e) {}
   }
   if (current && next) { draw(); drawNext(); }
+  else { ctx.clearRect(0, 0, canvas.width, canvas.height); drawGrid(); } // pantalla de inicio
 }
 
 themeToggle.addEventListener('mousedown', e => e.preventDefault());
@@ -338,4 +343,259 @@ let savedTheme = null;
 try { savedTheme = localStorage.getItem('theme'); } catch (e) {}
 applyTheme(savedTheme === 'light' ? 'light' : 'dark', false);
 
-init();
+// ---- Records ----
+// Top 5 de puntuaciones y estadísticas históricas guardadas en localStorage.
+// Si localStorage no está disponible o contiene datos corruptos, el juego
+// sigue funcionando con una lista vacía.
+
+const CLAVE_RECORDS = 'tetris.records';
+const CLAVE_STATS = 'tetris.stats';
+const CLAVE_NOMBRE = 'tetris.ultimoNombre';
+const MAX_RECORDS = 5;
+const MAX_NOMBRE = 12;
+
+const recordsEl = document.getElementById('records');
+const recordsPartidaEl = document.getElementById('records-partida');
+const recordsFormEl = document.getElementById('records-form');
+const recordsNombreEl = document.getElementById('records-nombre');
+const recordsGuardarBtn = document.getElementById('records-guardar');
+const recordsMensajeEl = document.getElementById('records-mensaje');
+const recordsCuerpoEl = document.getElementById('records-cuerpo');
+const recordsHistoricoEl = document.getElementById('records-historico');
+const recordsBorrarBtn = document.getElementById('records-borrar');
+
+let combo = 0;              // piezas consecutivas que han limpiado al menos una línea
+let mejorCombo = 0;         // mejor combo de la partida actual
+let enInicio = false;       // true mientras se muestra la pantalla de inicio
+let recordPendiente = false; // la partida terminada entra en el top y aún no se ha guardado
+let recordActual = null;    // registro de la partida actual (para resaltarlo en la tabla)
+
+function leerJSON(clave) {
+  try {
+    const texto = localStorage.getItem(clave);
+    return texto ? JSON.parse(texto) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function escribirJSON(clave, valor) {
+  try { localStorage.setItem(clave, JSON.stringify(valor)); } catch (e) {}
+}
+
+function entero(v) {
+  return Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+}
+
+function cargarRecords() {
+  const datos = leerJSON(CLAVE_RECORDS);
+  if (!Array.isArray(datos)) return [];
+  return datos
+    .filter(r => r && typeof r === 'object' && typeof r.nombre === 'string' && Number.isFinite(r.puntuacion))
+    .map(r => ({
+      nombre: r.nombre.slice(0, MAX_NOMBRE),
+      puntuacion: entero(r.puntuacion),
+      lineas: entero(r.lineas),
+      mejorCombo: entero(r.mejorCombo),
+      fecha: typeof r.fecha === 'string' ? r.fecha : '',
+    }))
+    .sort((a, b) => b.puntuacion - a.puntuacion)
+    .slice(0, MAX_RECORDS);
+}
+
+function cargarStats() {
+  const datos = leerJSON(CLAVE_STATS);
+  const valido = datos && typeof datos === 'object';
+  return {
+    mejorCombo: valido ? entero(datos.mejorCombo) : 0,
+    maxLineas: valido ? entero(datos.maxLineas) : 0,
+  };
+}
+
+function cargarUltimoNombre() {
+  try {
+    const nombre = localStorage.getItem(CLAVE_NOMBRE);
+    return typeof nombre === 'string' ? nombre.slice(0, MAX_NOMBRE) : '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function entraEnTop(puntos, records) {
+  if (puntos <= 0) return false;
+  return records.length < MAX_RECORDS || puntos > records[records.length - 1].puntuacion;
+}
+
+// Llamado desde clearLines() tras fijar cada pieza; no afecta a la puntuación.
+function registrarCombo(limpiadas) {
+  if (limpiadas > 0) {
+    combo++;
+    if (combo > mejorCombo) mejorCombo = combo;
+  } else {
+    combo = 0;
+  }
+}
+
+// Llamado desde init(): reinicia el estado de records de la partida y oculta la tabla.
+function prepararRecordsPartida() {
+  combo = 0;
+  mejorCombo = 0;
+  enInicio = false;
+  recordPendiente = false;
+  recordActual = null;
+  recordsEl.classList.add('hidden');
+  recordsFormEl.classList.add('hidden');
+  overlay.classList.remove('inicio');
+  restartBtn.textContent = 'Reiniciar';
+}
+
+function pintarTabla() {
+  const records = cargarRecords();
+  recordsCuerpoEl.replaceChildren();
+  if (!records.length) {
+    const fila = document.createElement('tr');
+    const celda = document.createElement('td');
+    celda.colSpan = 5;
+    celda.className = 'vacio';
+    celda.textContent = 'Todavía no hay records';
+    fila.appendChild(celda);
+    recordsCuerpoEl.appendChild(fila);
+  }
+  records.forEach((r, i) => {
+    const fila = document.createElement('tr');
+    const esActual = recordActual && r.fecha === recordActual.fecha &&
+      r.puntuacion === recordActual.puntuacion && r.nombre === recordActual.nombre;
+    if (esActual) fila.classList.add('actual');
+    if (r.fecha) {
+      const fecha = new Date(r.fecha);
+      if (!isNaN(fecha)) fila.title = fecha.toLocaleString();
+    }
+    // textContent: el nombre lo escribe el usuario y no debe interpretarse como HTML
+    [i + 1, r.nombre, r.puntuacion.toLocaleString(), r.lineas, r.mejorCombo].forEach(valor => {
+      const celda = document.createElement('td');
+      celda.textContent = String(valor);
+      fila.appendChild(celda);
+    });
+    recordsCuerpoEl.appendChild(fila);
+  });
+
+  const stats = cargarStats();
+  recordsHistoricoEl.textContent =
+    `Mejor combo histórico: ${stats.mejorCombo} · Máximo de líneas: ${stats.maxLineas}`;
+}
+
+function mostrarInicio() {
+  enInicio = true;
+  recordActual = null;
+  recordPendiente = false;
+  overlay.classList.add('inicio');
+  overlayTitle.textContent = 'TETRIS';
+  overlayScore.textContent = 'Pulsa Jugar o Enter para empezar';
+  recordsPartidaEl.textContent = '';
+  recordsMensajeEl.textContent = 'Mejores puntuaciones';
+  recordsFormEl.classList.add('hidden');
+  recordsEl.classList.remove('hidden');
+  restartBtn.textContent = 'Jugar';
+  pintarTabla();
+  overlay.classList.remove('hidden');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawGrid();
+}
+
+// Llamado desde endGame(): actualiza estadísticas históricas y muestra la tabla.
+function mostrarRecordsGameOver() {
+  const stats = cargarStats();
+  stats.mejorCombo = Math.max(stats.mejorCombo, mejorCombo);
+  stats.maxLineas = Math.max(stats.maxLineas, lines);
+  escribirJSON(CLAVE_STATS, stats);
+
+  overlay.classList.remove('inicio');
+  restartBtn.textContent = 'Reiniciar';
+  recordsPartidaEl.textContent = `Líneas: ${lines} · Mejor combo: ${mejorCombo}`;
+  recordActual = null;
+  recordPendiente = entraEnTop(score, cargarRecords());
+
+  if (recordPendiente) {
+    recordsMensajeEl.textContent = '';
+    recordsNombreEl.value = cargarUltimoNombre();
+    recordsFormEl.classList.remove('hidden');
+    // Pequeño retardo para que una tecla mantenida (p. ej. Espacio) no escriba en el campo
+    setTimeout(() => {
+      if (recordPendiente) { recordsNombreEl.focus(); recordsNombreEl.select(); }
+    }, 300);
+  } else {
+    recordsFormEl.classList.add('hidden');
+    recordsMensajeEl.textContent = score > 0
+      ? 'No has entrado en el top 5. ¡Inténtalo de nuevo!'
+      : 'Sin puntos esta vez. ¡Inténtalo de nuevo!';
+  }
+  recordsEl.classList.remove('hidden');
+  pintarTabla();
+}
+
+function guardarRecord() {
+  if (!recordPendiente) return;
+  const nombre = recordsNombreEl.value.trim().slice(0, MAX_NOMBRE) || 'Anónimo';
+  const records = cargarRecords();
+  recordActual = {
+    nombre,
+    puntuacion: score,
+    lineas: lines,
+    mejorCombo,
+    fecha: new Date().toISOString(),
+  };
+  records.push(recordActual);
+  records.sort((a, b) => b.puntuacion - a.puntuacion);
+  escribirJSON(CLAVE_RECORDS, records.slice(0, MAX_RECORDS));
+  try { localStorage.setItem(CLAVE_NOMBRE, nombre); } catch (e) {}
+
+  recordPendiente = false;
+  recordsNombreEl.blur();
+  recordsFormEl.classList.add('hidden');
+  const posicion = cargarRecords().findIndex(r => r.fecha === recordActual.fecha) + 1;
+  recordsMensajeEl.textContent = posicion > 0
+    ? `¡Nuevo récord! Puesto ${posicion} del top 5`
+    : 'No se pudo guardar el récord';
+  pintarTabla();
+}
+
+function borrarRecords() {
+  if (!confirm('¿Borrar todos los records y estadísticas?')) return;
+  try {
+    localStorage.removeItem(CLAVE_RECORDS);
+    localStorage.removeItem(CLAVE_STATS);
+  } catch (e) {}
+  recordActual = null;
+  pintarTabla();
+}
+
+// Devuelve true si la tecla la gestionan los records y el juego no debe procesarla.
+function teclaCapturadaPorRecords(e) {
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return true;
+  if (enInicio) {
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+      e.preventDefault();
+      init();
+    }
+    return true;
+  }
+  return false;
+}
+
+recordsNombreEl.addEventListener('keydown', e => {
+  if (e.repeat && e.key === ' ') { e.preventDefault(); return; }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    guardarRecord();
+  }
+});
+recordsGuardarBtn.addEventListener('click', guardarRecord);
+recordsBorrarBtn.addEventListener('click', () => {
+  borrarRecords();
+  recordsBorrarBtn.blur();
+});
+// Evita que Espacio/Enter reactiven el botón con foco tras empezar una partida
+restartBtn.addEventListener('click', () => restartBtn.blur());
+
+mostrarInicio();
