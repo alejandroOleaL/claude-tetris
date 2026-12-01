@@ -160,3 +160,82 @@ kbd {
 #restart-btn:hover {
   background: #9bbdff;
 }
+
+/* ---- Skins ---- */
+/* Variables por skin; game.js cambia el atributo data-skin de <html> en caliente. */
+:root {
+  --skin-bg: #0f0f17;
+  --skin-board: #1a1a25;
+  --skin-border: #2a2a3a;
+  --skin-accent: #7aa2f7;
+  --skin-board-shadow: rgba(0, 0, 0, 0.6);
+}
+
+:root[data-skin="neon"] {
+  --skin-bg: #000000;
+  --skin-board: #000000;
+  --skin-border: rgba(0, 240, 255, 0.35);
+  --skin-accent: #00f0ff;
+  --skin-board-shadow: rgba(0, 240, 255, 0.25);
+}
+
+:root[data-skin="pastel"] {
+  --skin-bg: #1f1d2a;
+  --skin-board: #2a2737;
+  --skin-border: #4a4560;
+  --skin-accent: #f5b7d0;
+  --skin-board-shadow: rgba(245, 183, 208, 0.15);
+}
+
+:root[data-skin="pixel"] {
+  --skin-bg: #0b0b12;
+  --skin-board: #141420;
+  --skin-border: #3a3a58;
+  --skin-accent: #f8b800;
+  --skin-board-shadow: rgba(0, 0, 0, 0.8);
+}
+
+body {
+  background: var(--skin-bg);
+}
+
+#board,
+#next-canvas {
+  background: var(--skin-board);
+  border-color: var(--skin-border);
+}
+
+#board {
+  box-shadow: 0 0 40px var(--skin-board-shadow);
+}
+
+:root[data-skin="pastel"] #board,
+:root[data-skin="pastel"] #next-canvas {
+  border-radius: 10px;
+}
+
+:root[data-skin="pixel"] #board,
+:root[data-skin="pixel"] #next-canvas {
+  border-radius: 0;
+}
+
+.title,
+.value {
+  color: var(--skin-accent);
+}
+
+#skin-select {
+  background: var(--skin-board);
+  color: #e0e0e0;
+  border: 1px solid var(--skin-border);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+#skin-select:focus-visible {
+  outline: 2px solid var(--skin-accent);
+  outline-offset: 1px;
+}

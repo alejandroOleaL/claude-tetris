@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tetris</title>
   <link rel="stylesheet" href="style.css" />
+  <script>
+    // Aplica la skin guardada antes de pintar para evitar un parpadeo de colores.
+    try {
+      var s = localStorage.getItem('tetris.skin');
+      if (['retro', 'neon', 'pastel', 'pixel'].indexOf(s) !== -1) document.documentElement.dataset.skin = s;
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <div class="wrapper">
@@ -29,6 +36,12 @@
         <div class="panel-section">
           <span class="label">NEXT</span>
           <canvas id="next-canvas" width="120" height="120"></canvas>
+        </div>
+
+        <div class="panel-section">
+          <label class="label" for="skin-select">SKIN</label>
+          <!-- Las opciones se generan desde SKINS en game.js -->
+          <select id="skin-select" aria-label="Apariencia del juego"></select>
         </div>
 
         <div class="panel-section controls">

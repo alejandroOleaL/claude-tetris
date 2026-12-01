@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Skins (temas visuales)](#skins-temas-visuales)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -88,6 +89,21 @@ Después abre `http://localhost:8000` en el navegador.
 
 ---
 
+## Skins (temas visuales)
+
+En el panel lateral, la sección **SKIN** tiene un selector que cambia la apariencia completa del juego al instante, sin recargar y sin interrumpir la partida (también funciona en pausa o tras el Game Over):
+
+| Skin          | Aspecto                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| **Retro**     | Bloques cuadrados de colores planos con un brillo superior (el estilo original).         |
+| **Neon**      | Fondo negro y bloques con contorno luminoso (efecto _glow_ con `shadowBlur` del canvas). |
+| **Pastel**    | Colores suaves y bloques con esquinas redondeadas.                                       |
+| **Pixel art** | Colores de 8 bits, bisel claro/oscuro y textura de píxeles dibujada sobre cada bloque.   |
+
+La elección se guarda en `localStorage` (clave `tetris.skin`) y se recuerda al volver a abrir el juego. Tras elegir una skin el selector suelta el foco, así que las flechas vuelven a controlar la pieza.
+
+---
+
 ## Cómo funciona
 
 El juego se compone de tres archivos que cooperan:
@@ -97,7 +113,7 @@ El juego se compone de tres archivos que cooperan:
 Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
-- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
+- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza, el selector de skin y la lista de controles.
 - Un overlay para los estados **PAUSA** y **GAME OVER**.
 
 ### 2. `style.css`
@@ -116,7 +132,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
-- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja semitransparente (`globalAlpha` según la skin, 0.2 en Retro).
+- **Skins** (`SKINS`, `applySkin`): cada skin define su paleta (índices 1–8 por tipo de pieza), color de rejilla, color del agujero de la tuerca, opacidad del fantasma y su propia función para pintar un bloque. `drawBlock`, `drawGrid` y `drawNutHole` delegan en la skin activa (`skin`); el fondo del tablero y los acentos de la página se cambian con variables CSS según el atributo `data-skin` de `<html>`.
 
 ### Flujo del juego
 
@@ -173,7 +190,8 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
+| `COLORS`       | Paleta de la skin Retro por tipo de pieza | 8 colores            |
+| `SKINS`        | Skins disponibles (paleta y dibujo)      | 4 skins               |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
