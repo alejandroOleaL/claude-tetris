@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+    - [Menú de pausa](#menú-de-pausa)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -41,7 +42,8 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
-- **Pausa** y **Game Over** con opción de reinicio.
+- **Menú de pausa** con opciones para reanudar, reiniciar, consultar los controles y elegir el nivel inicial.
+- **Game Over** con opción de reinicio.
 
 ---
 
@@ -84,7 +86,18 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P` o `Esc` | Abrir / cerrar el menú de pausa |
+
+### Menú de pausa
+
+Al pulsar `P` o `Esc` durante la partida el juego se detiene y aparece un menú con:
+
+- **Reanudar** — vuelve al juego (también con `P` o `Esc`). El temporizador de caída se reinicia para que la pieza no baje de golpe al volver.
+- **Reiniciar** — empieza una partida nueva sin recargar la página.
+- **Ver controles** — despliega la lista de teclas dentro del propio menú.
+- **Nivel inicial** — selector del 1 al 10 con el nivel con el que empezará la **próxima** partida (al reiniciar o tras un Game Over). La velocidad de caída se ajusta a ese nivel y el nivel nunca baja de él durante la partida. La elección se guarda en `localStorage`.
+
+Mientras el menú está abierto las teclas de juego quedan bloqueadas, así que no se mueve ninguna pieza por accidente. El menú se puede usar con el teclado (`Tab` para cambiar de opción, `Enter` para activarla). No se puede pausar durante el Game Over.
 
 El botón **☀ Claro / ☾ Oscuro** (arriba a la derecha) alterna el tema. Por defecto el juego inicia en modo oscuro y la elección se guarda en `localStorage`.
 
@@ -100,7 +113,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para el estado **GAME OVER** y otro independiente (`#pause-menu`) para el **menú de pausa**.
 
 ### 2. `style.css`
 
@@ -117,7 +130,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
-- **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
+- **Nivel y velocidad**: la partida empieza en el nivel inicial elegido en el menú de pausa (por defecto 1) y sube cada 10 líneas sin bajar nunca de ese nivel inicial; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 
 ### Flujo del juego
