@@ -42,6 +42,17 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Tabla de records local**: top 5 de puntuaciones guardado en el navegador, con estadísticas de combos y líneas.
+
+### Tabla de records
+
+- Al cargar la página aparece una **pantalla de inicio** con el top 5 y las estadísticas históricas. La partida empieza al pulsar **Jugar** o `Enter`.
+- Al terminar una partida, si la puntuación entra en el top 5 (y es mayor que 0) aparece un campo para escribir el **nombre** (máx. 12 caracteres, se recuerda el último usado). Se guarda con **Guardar** o `Enter`, y la fila de la partida se **resalta** en la tabla. Mientras se escribe, las teclas no afectan al juego.
+- Cada record guarda nombre, puntuación, líneas, mejor combo y fecha (visible al pasar el ratón por la fila).
+- **Combo**: número de piezas consecutivas que limpian al menos una línea; se reinicia cuando una pieza se fija sin limpiar ninguna. No modifica la puntuación.
+- **Estadísticas históricas**: el mejor combo y el máximo de líneas en una partida se guardan aparte, aunque la partida no entre en el top 5.
+- El botón **Borrar records** (con confirmación) elimina la tabla y las estadísticas.
+- Los datos se guardan en `localStorage` con las claves `tetris.records`, `tetris.stats` y `tetris.ultimoNombre`. Si `localStorage` no está disponible o los datos están corruptos, el juego funciona igualmente con la tabla vacía.
 
 ---
 
@@ -100,7 +111,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para la pantalla de inicio y los estados **PAUSA** y **GAME OVER**, que incluye la tabla de records y el campo de nombre.
 
 ### 2. `style.css`
 
@@ -123,6 +134,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+mostrarInicio()                     → pantalla de inicio con records (Jugar / Enter)
+        ↓
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -138,7 +151,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over** con la tabla de records (y el campo de nombre si la puntuación entra en el top 5).
 
 ---
 

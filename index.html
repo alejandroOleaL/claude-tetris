@@ -54,6 +54,28 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+
+        <!-- ---- Records (pantalla de inicio y game over) ---- -->
+        <div id="records" class="records hidden">
+          <p id="records-partida" class="records-stats"></p>
+          <div id="records-form" class="records-form hidden">
+            <label for="records-nombre" class="records-destacado">¡Entraste en el top 5! Escribe tu nombre:</label>
+            <div class="records-form-fila">
+              <input id="records-nombre" type="text" maxlength="12" autocomplete="off" spellcheck="false" />
+              <button id="records-guardar" type="button">Guardar</button>
+            </div>
+          </div>
+          <p id="records-mensaje" class="records-mensaje"></p>
+          <table class="records-tabla">
+            <thead>
+              <tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Combo</th></tr>
+            </thead>
+            <tbody id="records-cuerpo"></tbody>
+          </table>
+          <p id="records-historico" class="records-stats"></p>
+          <button id="records-borrar" type="button" class="records-borrar">Borrar records</button>
+        </div>
+
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
